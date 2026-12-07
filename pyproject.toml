@@ -25,8 +25,14 @@ classifiers = [
 ]
 keywords = ["access", "mdb", "accdb", "jet", "ace", "database", "mdbtools"]
 authors = [
-    {name = "Tu Nombre", email = "tu@email.com"}
+    {name = "acalderab", email = "acalderab@users.noreply.github.com"}
 ]
+urls = {
+    "Homepage" = "https://github.com/acalderab/pymdb-native",
+    "Repository" = "https://github.com/acalderab/pymdb-native",
+    "Issues" = "https://github.com/acalderab/pymdb-native/issues",
+    "Changelog" = "https://github.com/acalderab/pymdb-native/blob/main/CHANGELOG.md",
+}
 
 [project.optional-dependencies]
 dev = [

@@ -19,7 +19,7 @@ Pre-compiled wheels are provided for:
 ## From Source (development)
 
 ```bash
-git clone https://github.com/TU_USUARIO/pymdb-native.git
+git clone https://github.com/acalderab/pymdb-native.git
 cd pymdb-native
 
 # Create virtual environment

@@ -3,7 +3,7 @@
 [![Versión PyPI](https://img.shields.io/pypi/v/pymdb_native.svg)](https://pypi.org/project/pymdb_native/)
 [![Versiones Python](https://img.shields.io/pypi/pyversions/pymdb_native.svg)](https://pypi.org/project/pymdb_native/)
 [![Licencia](https://img.shields.io/pypi/l/pymdb_native.svg)](LICENSE)
-[![Build](https://github.com/continua/pymdb-native/actions/workflows/ci.yml/badge.svg)](https://github.com/continua/pymdb-native/actions)
+[![Build](https://github.com/acalderab/pymdb-native/actions/workflows/ci.yml/badge.svg)](https://github.com/acalderab/pymdb-native/actions)
 
 **Controlador nativo de Microsoft Access (.mdb / .accdb) para Python en Windows.**
 
@@ -82,7 +82,7 @@ pytest tests/ -v
 
 ```bash
 # Clonar y configurar
-git clone https://github.com/continua/pymdb-native.git
+git clone https://github.com/acalderab/pymdb-native.git
 cd pymdb-native
 python -m venv .venv
 .venv\Scripts\activate
