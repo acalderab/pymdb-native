@@ -1,0 +1,10 @@
+include README.md
+include LICENSE
+include CHANGELOG.md
+include pyproject.toml
+recursive-include c_src *.c *.h
+recursive-include src/pymdb_native *.py *.pyi py.typed
+recursive-include examples *.py
+recursive-include tests *.py
+recursive-include docs *.md
+graft .github

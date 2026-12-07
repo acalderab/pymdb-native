@@ -1,0 +1,48 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extension build artifacts
+build/
+dist/
+*.egg-info/
+*.pyd
+*.so
+*.obj
+*.exp
+*.lib
+*.pdb
+
+# Visual Studio / MSVC
+*.vcxproj*
+*.vcxproj.filters
+*.user
+*.suo
+
+# Environment
+.env
+.venv
+venv/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# Distribution
+*.whl
+*.tar.gz
+
+# Local development database files
+*.mdb
+*.accdb
+*.ldb

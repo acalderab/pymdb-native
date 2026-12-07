@@ -1,0 +1,17 @@
+* text=auto eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.toml text eol=lf
+*.ini text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Binarios de prueba (si los añades)
+*.mdb binary
+*.accdb binary
+*.pyd binary
+*.so binary
+*.dll binary

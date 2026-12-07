@@ -1,0 +1,78 @@
+[build-system]
+requires = ["setuptools>=68", "wheel", "setuptools-scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pymdb_native"
+version = "0.1.0"
+description = "Native Microsoft Access (.mdb/.accdb) driver for Python on Windows via libmdb"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: C",
+    "Topic :: Database",
+]
+keywords = ["access", "mdb", "accdb", "jet", "ace", "database", "mdbtools"]
+authors = [
+    {name = "Tu Nombre", email = "tu@email.com"}
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7",
+    "pytest-cov>=4",
+    "black>=23",
+    "ruff>=0.1",
+    "mypy>=1",
+    "types-setuptools>=68",
+]
+docs = [
+    "mkdocs-material>=9",
+    "mkdocstrings[python]>=0.24",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["pymdb_native*"]
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.setuptools-scm]
+version_scheme = "release-branch-semver"
+tag_regex = "^v?(\\d+\\.\\d+\\.\\d+.*)$"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_classes = "Test*"
+python_functions = "test_*"
+addopts = "-v --strict-markers --tb=short"
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+select = ["E", "F", "I", "W", "UP", "B", "C4", "PTH", "T20"]
+ignore = ["E501", "B008"]
+src = ["src", "tests", "examples"]
+
+[tool.black]
+line-length = 100
+target-version = ["py39", "py310", "py311", "py312", "py313"]
+
+[tool.mypy]
+python_version = "3.9"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
