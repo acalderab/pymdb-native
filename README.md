@@ -1,56 +1,56 @@
 # pymdb_native
 
-[![PyPI version](https://img.shields.io/pypi/v/pymdb_native.svg)](https://pypi.org/project/pymdb_native/)
-[![Python versions](https://img.shields.io/pypi/pyversions/pymdb_native.svg)](https://pypi.org/project/pymdb_native/)
-[![License](https://img.shields.io/pypi/l/pymdb_native.svg)](LICENSE)
-[![Build](https://github.com/TU_USUARIO/pymdb-native/actions/workflows/ci.yml/badge.svg)](https://github.com/TU_USUARIO/pymdb-native/actions)
+[![Versión PyPI](https://img.shields.io/pypi/v/pymdb_native.svg)](https://pypi.org/project/pymdb_native/)
+[![Versiones Python](https://img.shields.io/pypi/pyversions/pymdb_native.svg)](https://pypi.org/project/pymdb_native/)
+[![Licencia](https://img.shields.io/pypi/l/pymdb_native.svg)](LICENSE)
+[![Build](https://github.com/continua/pymdb-native/actions/workflows/ci.yml/badge.svg)](https://github.com/continua/pymdb-native/actions)
 
-**Native Microsoft Access (.mdb / .accdb) database driver for Python on Windows.**
+**Controlador nativo de Microsoft Access (.mdb / .accdb) para Python en Windows.**
 
-Wraps **libmdb** from [MDB Tools](https://github.com/mdbtools/mdbtools) as a C extension (`_pymdb_core.pyd`), providing a **PEP 249 (DB-API 2.0)** compliant interface. Designed for Windows (CPython 3.9+, 64-bit, MSVC).
-
----
-
-## ✨ Features
-
-- 🚀 **Native performance** – C extension, no ODBC/Jet/ACE drivers required
-- 📋 **System tables** – Reads `USysRibbons`, `MSysObjects`, etc.
-- 📝 **Memo / Long Text** – Full support for large text fields (ribbon XML, etc.)
-- 🌐 **Unicode / UTF-8** – Proper encoding handling for ACCDB
-- 🔌 **DB-API 2.0** – Standard `connect()`, `cursor()`, `execute()`, `fetchall()`
-- 🛡️ **Isolated worker** – Optional subprocess isolation for GUI apps (PySide6/Qt)
+Envuelve **libmdb** de [MDB Tools](https://github.com/mdbtools/mdbtools) como una extensión C (`_pymdb_core.pyd`), proporcionando una interfaz compatible con **PEP 249 (DB-API 2.0)**. Diseñado para Windows (CPython 3.9+, 64-bit, MSVC).
 
 ---
 
-## 📦 Installation
+## ✨ Características
+
+- 🚀 **Rendimiento nativo** – Extensión C, no requiere drivers ODBC/Jet/ACE
+- 📋 **Tablas del sistema** – Lee `USysRibbons`, `MSysObjects`, etc.
+- 📝 **Memo / Texto largo** – Soporte completo para campos de texto grande (XML de ribbons, etc.)
+- 🌐 **Unicode / UTF-8** – Manejo correcto de codificación para ACCDB
+- 🔌 **DB-API 2.0** – `connect()`, `cursor()`, `execute()`, `fetchall()` estándar
+- 🛡️ **Worker aislado** – Patrón de subproceso opcional para apps GUI (PySide6/Qt)
+
+---
+
+## 📦 Instalación
 
 ```bash
 pip install pymdb_native
 ```
 
-> **Windows only** (pre-compiled wheels for CPython 3.9–3.13, 64-bit).  
-> Requires **Visual C++ Redistributable** (installed automatically with Python).
+> **Solo Windows** (wheels precompilados para CPython 3.9–3.13, 64-bit).  
+> Requiere **Visual C++ Redistributable** (se instala automáticamente con Python).
 
 ---
 
-## 🚀 Quick Start
+## 🚀 Inicio rápido
 
 ```python
 import pymdb_native
 
-# Open database
-conn = pymdb_native.connect(r"C:\path\to\database.accdb")
+# Abrir base de datos
+conn = pymdb_native.connect(r"C:\ruta\a\basedatos.accdb")
 cur = conn.cursor()
 
-# List tables
+# Listar tablas de usuario
 cur.execute("SELECT * FROM MSysObjects WHERE Type=1 AND Flags=0")
-tables = [row[1] for row in cur.fetchall()]
-print("User tables:", tables)
+tablas = [row[1] for row in cur.fetchall()]
+print("Tablas de usuario:", tablas)
 
-# Read ribbons (system table)
+# Leer ribbons (tabla del sistema)
 cur.execute("SELECT RibbonName, RibbonXML FROM USysRibbons")
-for name, xml in cur.fetchall():
-    print(f"=== {name} ===")
+for nombre, xml in cur.fetchall():
+    print(f"=== {nombre} ===")
     print(xml[:200], "...")
 
 conn.close()
@@ -58,56 +58,56 @@ conn.close()
 
 ---
 
-## 📖 Documentation
+## 📖 Documentación
 
-| Topic | Link |
-|-------|------|
-| Installation | [docs/installation.md](docs/installation.md) |
-| API Reference | [docs/api.md](docs/api.md) |
-| Examples | [examples/](examples/) |
-| Changelog | [CHANGELOG.md](CHANGELOG.md) |
+| Tema | Enlace |
+|------|--------|
+| Instalación | [docs/installation.md](docs/installation.md) |
+| Referencia API | [docs/api.md](docs/api.md) |
+| Ejemplos | [examples/](examples/) |
+| Cambios | [CHANGELOG.md](CHANGELOG.md) |
 
 ---
 
-## 🧪 Testing
+## 🧪 Pruebas
 
 ```bash
-# Run tests (requires a sample .accdb)
+# Ejecutar pruebas (requiere una BD .accdb de prueba)
 pytest tests/ -v
 ```
 
 ---
 
-## ⚙️ Development
+## ⚙️ Desarrollo
 
 ```bash
-# Clone & setup
-git clone https://github.com/TU_USUARIO/pymdb-native.git
+# Clonar y configurar
+git clone https://github.com/continua/pymdb-native.git
 cd pymdb-native
 python -m venv .venv
 .venv\Scripts\activate
 pip install -e .[dev]
 
-# Build C extension manually
+# Compilar extensión C manualmente
 python setup.py build_ext --inplace
 
-# Run tests
+# Ejecutar pruebas
 pytest
 
-# Lint / format
+# Lint / formato
 ruff check .
 black .
 ```
 
 ---
 
-## 📄 License
+## 📄 Licencia
 
-MIT License – see [LICENSE](LICENSE) for details.
+Licencia MIT – ver [LICENSE](LICENSE) para detalles.
 
 ---
 
-## 🙏 Acknowledgments
+## 🙏 Agradecimientos
 
-- [MDB Tools](https://github.com/mdbtools/mdbtools) – the underlying `libmdb` library
-- Microsoft Access / Jet / ACE engine specifications
+- [MDB Tools](https://github.com/mdbtools/mdbtools) – la librería `libmdb` subyacente
+- Especificaciones de Microsoft Access / Jet / ACE
