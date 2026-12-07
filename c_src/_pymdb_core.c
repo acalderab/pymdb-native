@@ -1,5 +1,6 @@
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
+#include <string.h>
 #include "mdbtools.h"
 
 /* Exceptions */
@@ -263,10 +264,11 @@ pymdb_read_table(PyObject *self, PyObject *args)
                         char *dest_buf = PyMem_Malloc(memo_len * 2 + 10);
                         int conv_len = mdb_unicode2ascii(handle_obj->mdb, memo_data, memo_len, dest_buf, memo_len * 2 + 10);
                         if (conv_len > 0) {
-                            val = PyUnicode_FromStringAndSize(dest_buf, conv_len);
+                            val = PyUnicode_Decode(dest_buf, conv_len, "utf-8", "replace");
                         } else {
-                            val = PyUnicode_FromStringAndSize((char *)memo_data, memo_len);
+                            val = PyUnicode_Decode((char *)memo_data, memo_len, "utf-8", "replace");
                         }
+                        if (!val) { PyErr_Clear(); val = PyUnicode_FromString(""); }
                         PyMem_Free(dest_buf);
                         free(memo_data);
                     } else {
@@ -275,20 +277,18 @@ pymdb_read_table(PyObject *self, PyObject *args)
                 } else if (col->col_type == MDB_TEXT) {
                     /* For ACCDB, mdb_fetch_row already converts TEXT columns from UTF-16LE
                      * to the system encoding (UTF-8) via mdb_unicode2ascii in data.c.
-                     * So bind_ptrs[j] should already contain UTF-8 encoded data. */
-                    val = PyUnicode_Decode((char *)bind_ptrs[j], lens[j], "utf-8", "surrogateescape");
-                    if (!val) {
-                        PyErr_Clear();
-                        /* Fallback: try latin1 in case the data wasn't converted */
-                        val = PyUnicode_Decode((char *)bind_ptrs[j], lens[j], "latin1", "replace");
-                    }
+                     * So bind_ptrs[j] should already contain UTF-8 encoded data.
+                     * Use "replace" to handle any invalid bytes gracefully. */
+                    val = PyUnicode_Decode((char *)bind_ptrs[j], lens[j], "utf-8", "replace");
+                    if (!val) { PyErr_Clear(); val = PyUnicode_FromString(""); }
                 } else if (col->col_type == MDB_MEMO) {
                     /* MEMO data is in overflow pages. Use mdb_col_to_string with the page buffer
                      * and the column's current value position/length which were set during fetch. */
                     char *str_val = mdb_col_to_string(handle_obj->mdb, handle_obj->mdb->pg_buf,
                                                       col->cur_value_start, col->col_type, col->cur_value_len);
                     if (str_val) {
-                        val = PyUnicode_FromString(str_val);
+                        val = PyUnicode_Decode(str_val, strlen(str_val), "utf-8", "replace");
+                        if (!val) { PyErr_Clear(); val = PyUnicode_FromString(""); }
                         g_free(str_val);
                     } else {
                         val = PyUnicode_FromString("");
@@ -296,7 +296,8 @@ pymdb_read_table(PyObject *self, PyObject *args)
                 } else {
                     char *str_val = mdb_col_to_string(handle_obj->mdb, bind_ptrs[j], 0, col->col_type, col->col_size);
                     if (str_val) {
-                        val = PyUnicode_FromString(str_val);
+                        val = PyUnicode_Decode(str_val, strlen(str_val), "utf-8", "replace");
+                        if (!val) { PyErr_Clear(); val = PyUnicode_FromString(""); }
                         g_free(str_val);
                     }
                 }
