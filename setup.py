@@ -66,8 +66,10 @@ class BuildExtCopyDLL(build_ext):
         super().run()
         for output in self.get_outputs():
             if output.endswith(".pyd") or output.endswith(".so"):
-                dst = ROOT / "src" / "pymdb_native" / Path(output).name
+                # El módulo es de primer nivel (_pymdb_core), así que se copia a src/
+                dst = ROOT / "src" / Path(output).name
                 self.copy_file(output, str(dst))
+
 
 if __name__ == "__main__":
     setup(

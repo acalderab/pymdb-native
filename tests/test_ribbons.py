@@ -1,5 +1,5 @@
 """Tests for USysRibbons extraction."""
-import pymdb_native
+
 
 def test_usys_ribbons_exists(conn):
     cur = conn.cursor()
@@ -7,6 +7,7 @@ def test_usys_ribbons_exists(conn):
     count = cur.fetchone()[0]
     # May be 0 if no ribbons, but table should exist
     assert count >= 0
+
 
 def test_extract_ribbons(conn):
     cur = conn.cursor()

@@ -91,6 +91,9 @@ pip install -e .[dev]
 # Compilar extensión C manualmente
 python setup.py build_ext --inplace
 
+# Construir un wheel para la versión actual de Python (requiere MSVC)
+build_wheel.bat
+
 # Ejecutar pruebas
 pytest
 

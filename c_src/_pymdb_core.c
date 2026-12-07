@@ -382,7 +382,7 @@ PyInit__pymdb_core(void)
 
     MdbError = PyErr_NewException("_pymdb_core.Error", NULL, NULL);
     MdbDatabaseError = PyErr_NewException("_pymdb_core.DatabaseError", MdbError, NULL);
-    MdbOperationalError = PyErr_NewException("_pymdb_core.OperationalError", MdbError, NULL);
+    MdbOperationalError = PyErr_NewException("_pymdb_core.OperationalError", MdbDatabaseError, NULL);
 
     Py_INCREF(MdbError);
     Py_INCREF(MdbDatabaseError);

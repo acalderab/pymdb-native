@@ -2,9 +2,21 @@
 pymdb_native - Native Microsoft Access database driver for Python (Windows)
 DB-API 2.0 compliant wrapper around libmdb (MDB Tools).
 """
+
 from __future__ import annotations
 
-# Importar versión desde _version.py (generado por setuptools-scm)
+import re
+
+# Core C extension (compilada como _pymdb_core.pyd)
+try:
+    import _pymdb_core
+except ImportError as e:
+    raise ImportError(
+        "C extension _pymdb_core not found. "
+        "Run `pip install -e .` or `python setup.py build_ext --inplace`"
+    ) from e
+
+# Importar versión desde _version.py
 try:
     from ._version import __version__
 except ImportError:
@@ -16,71 +28,53 @@ threadsafety = 1  # Threads may share the module, not connections
 paramstyle = "format"  # ANSI C printf style (%s, %d, etc.)
 
 # Exceptions (DB-API 2.0 hierarchy)
-from _pymdb_core import Error as _CoreError
-from _pymdb_core import DatabaseError as _CoreDatabaseError
-from _pymdb_core import OperationalError as _CoreOperationalError
+# Las excepciones que puede lanzar la extensión C se exponen tal cual para que
+# los errores nativos sean capturables con `except pymdb_native.Error`.
+Error = _pymdb_core.Error
+DatabaseError = _pymdb_core.DatabaseError
+OperationalError = _pymdb_core.OperationalError
 
 
-class Error(_CoreError):
-    """Base class for all pymdb_native errors."""
-    pass
+class Warning(Exception):
+    """Raised for important warnings (not an Error, per DB-API 2.0)."""
 
-
-class Warning(Error):
-    """Raised for important warnings."""
     pass
 
 
 class InterfaceError(Error):
     """Errors related to the database interface."""
-    pass
 
-
-class DatabaseError(_CoreDatabaseError):
-    """Errors related to the database."""
     pass
 
 
 class DataError(DatabaseError):
     """Errors due to problems with the processed data."""
-    pass
 
-
-class OperationalError(_CoreOperationalError):
-    """Errors related to the database's operation."""
     pass
 
 
 class IntegrityError(DatabaseError):
     """Relational integrity violations."""
+
     pass
 
 
 class InternalError(DatabaseError):
     """Internal database errors."""
+
     pass
 
 
 class ProgrammingError(DatabaseError):
     """Programming errors (SQL syntax, etc.)."""
+
     pass
 
 
 class NotSupportedError(DatabaseError):
     """Method or API not supported by the database."""
+
     pass
-
-
-# Core C extension (compilada como _pymdb_core.pyd)
-try:
-    import _pymdb_core
-except ImportError as e:
-    raise ImportError(
-        "C extension _pymdb_core not found. "
-        "Run `pip install -e .` or `python setup.py build_ext --inplace`"
-    ) from e
-
-import re
 
 
 class Connection:
@@ -127,7 +121,9 @@ class Cursor:
         # Simple SQL parser for SELECT queries
         # e.g., SELECT RibbonName, RibbonXML FROM USysRibbons WHERE ...
         op_clean = operation.strip()
-        match = re.match(r"SELECT\s+(.*?)\s+FROM\s+([^\s;]+)(?:\s+WHERE\s+(.*))?", op_clean, re.IGNORECASE)
+        match = re.match(
+            r"SELECT\s+(.*?)\s+FROM\s+([^\s;]+)(?:\s+WHERE\s+(.*))?", op_clean, re.IGNORECASE
+        )
         if not match:
             raise OperationalError(f"Unsupported query or syntax: {operation}")
 
@@ -141,7 +137,9 @@ class Cursor:
         # Determine projected columns
         if cols_part.strip() == "*":
             proj_indices = list(range(len(col_names)))
-            self._description = [(c["name"], c["type"], None, c["size"], c["size"], 0, True) for c in all_cols]
+            self._description = [
+                (c["name"], c["type"], None, c["size"], c["size"], 0, True) for c in all_cols
+            ]
         else:
             requested = [c.strip("[]`\"' ") for c in cols_part.split(",")]
             proj_indices = []
@@ -152,7 +150,9 @@ class Cursor:
                 idx = col_names.index(req)
                 proj_indices.append(idx)
                 c = all_cols[idx]
-                self._description.append((c["name"], c["type"], None, c["size"], c["size"], 0, True))
+                self._description.append(
+                    (c["name"], c["type"], None, c["size"], c["size"], 0, True)
+                )
 
         # Read raw rows
         raw_rows = _pymdb_core.read_table(self._handle, table_name)
@@ -190,7 +190,7 @@ class Cursor:
     def fetchall(self):
         if self._closed:
             raise OperationalError("Cursor is closed")
-        rows = self._rows[self._rownumber:]
+        rows = self._rows[self._rownumber :]
         self._rownumber = len(self._rows)
         return rows
 

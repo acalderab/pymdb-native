@@ -1,7 +1,10 @@
 #!/usr/bin/env python
 """List all tables in an Access database."""
+
 import sys
+
 import pymdb_native
+
 
 def main():
     if len(sys.argv) != 2:
@@ -15,6 +18,7 @@ def main():
         cur.execute("SELECT Name FROM MSysObjects WHERE Type=1 AND Flags=0")
         for (name,) in cur.fetchall():
             print(name)
+
 
 if __name__ == "__main__":
     main()

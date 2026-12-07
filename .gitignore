@@ -23,6 +23,7 @@ dist/
 # Environment
 .env
 .venv
+.venv*/
 venv/
 ENV/
 
@@ -37,10 +38,13 @@ ENV/
 htmlcov/
 .pytest_cache/
 .tox/
+.mypy_cache/
+.ruff_cache/
 
 # Distribution
 *.whl
 *.tar.gz
+wheelhouse/
 
 # Local development database files
 *.mdb
