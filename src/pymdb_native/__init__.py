@@ -1,6 +1,12 @@
 """
-pymdb_native - Native Microsoft Access database driver for Python (Windows)
-DB-API 2.0 compliant wrapper around libmdb (MDB Tools).
+pymdb_native - Driver nativo de Microsoft Access para Python (Windows).
+
+Implementa la interfaz DB-API 2.0 (PEP 249) sobre la extensión C
+``_pymdb_core``, que utiliza libmdb (MDB Tools) para leer archivos ``.mdb``
+(Jet) y ``.accdb`` (ACE) en modo solo lectura.
+
+La extensión C se importa como módulo de primer nivel; esta capa y
+``_pymdb_core`` se distribuyen juntos en el mismo wheel.
 """
 
 from __future__ import annotations
@@ -36,64 +42,82 @@ OperationalError = _pymdb_core.OperationalError
 
 
 class Warning(Exception):
-    """Raised for important warnings (not an Error, per DB-API 2.0)."""
+    """Advertencia importante. No deriva de Error, según PEP 249."""
 
     pass
 
 
 class InterfaceError(Error):
-    """Errors related to the database interface."""
+    """Error de uso de la interfaz (por ejemplo, operar sobre un cursor cerrado)."""
 
     pass
 
 
 class DataError(DatabaseError):
-    """Errors due to problems with the processed data."""
+    """Error al procesar los datos (valores o conversiones no válidas)."""
 
     pass
 
 
 class IntegrityError(DatabaseError):
-    """Relational integrity violations."""
+    """Violación de una restricción de integridad."""
 
     pass
 
 
 class InternalError(DatabaseError):
-    """Internal database errors."""
+    """Error interno del motor de base de datos."""
 
     pass
 
 
 class ProgrammingError(DatabaseError):
-    """Programming errors (SQL syntax, etc.)."""
+    """Error de programación: SQL no soportado, columna inexistente, etc."""
 
     pass
 
 
 class NotSupportedError(DatabaseError):
-    """Method or API not supported by the database."""
+    """Operación no soportada por el driver."""
 
     pass
 
 
 class Connection:
+    """Conexión abierta a un archivo ``.mdb`` o ``.accdb``.
+
+    Envuelve un ``Handle`` de la extensión C. El driver es de solo lectura:
+    ``commit()`` y ``rollback()`` no tienen efecto.
+    """
+
     def __init__(self, filepath):
+        """Abre ``filepath`` y lee el catálogo de la base de datos.
+
+        Raises:
+            DatabaseError: si el archivo no existe, no es válido o su
+                catálogo no se puede leer.
+        """
         self._handle = _pymdb_core.open(filepath)
         self._closed = False
 
     def cursor(self):
+        """Devuelve un cursor nuevo asociado a esta conexión.
+
+        Raises:
+            OperationalError: si la conexión ya está cerrada.
+        """
         if self._closed:
             raise OperationalError("Connection is closed")
         return Cursor(self._handle)
 
     def commit(self):
-        pass
+        """No-op: el driver es de solo lectura."""
 
     def rollback(self):
-        pass
+        """No-op: el driver es de solo lectura."""
 
     def close(self):
+        """Cierra la conexión y libera el handle nativo. Es idempotente."""
         if not self._closed:
             _pymdb_core.close(self._handle)
             self._handle = None
@@ -107,7 +131,14 @@ class Connection:
 
 
 class Cursor:
+    """Cursor DB-API 2.0.
+
+    ``execute`` materializa el resultado completo en memoria (``_rows``);
+    ``fetchone`` y ``fetchall`` recorren después esa lista.
+    """
+
     def __init__(self, handle):
+        """Crea un cursor a partir de un ``Handle`` nativo (uso interno)."""
         self._handle = handle
         self._rows = []
         self._description = None
@@ -115,11 +146,31 @@ class Cursor:
         self._closed = False
 
     def execute(self, operation, parameters=None):
+        """Ejecuta un ``SELECT`` y materializa todas las filas.
+
+        Sintaxis soportada::
+
+            SELECT col1, col2 | *
+            FROM tabla
+            [WHERE columna = 'valor']
+
+        El ``WHERE`` solo admite igualdad simple (sin ``AND``/``OR``) y se
+        evalúa en Python tras leer la tabla completa. ``parameters`` se acepta
+        por compatibilidad con DB-API 2.0, pero no se utiliza.
+
+        Args:
+            operation: sentencia SQL.
+            parameters: ignorado; no hay parametrización.
+
+        Raises:
+            OperationalError: cursor cerrado, SQL no soportado, tabla o
+                columna inexistente.
+        """
         if self._closed:
             raise OperationalError("Cursor is closed")
 
-        # Simple SQL parser for SELECT queries
-        # e.g., SELECT RibbonName, RibbonXML FROM USysRibbons WHERE ...
+        # Parser SQL mínimo para SELECT:
+        #   SELECT RibbonName, RibbonXML FROM USysRibbons WHERE ...
         op_clean = operation.strip()
         match = re.match(
             r"SELECT\s+(.*?)\s+FROM\s+([^\s;]+)(?:\s+WHERE\s+(.*))?", op_clean, re.IGNORECASE
@@ -130,11 +181,11 @@ class Cursor:
         cols_part, table_name, where_part = match.groups()
         table_name = table_name.strip("[]`\"'")
 
-        # Get table columns
+        # Metadatos de todas las columnas de la tabla
         all_cols = _pymdb_core.get_columns(self._handle, table_name)
         col_names = [c["name"] for c in all_cols]
 
-        # Determine projected columns
+        # Columnas proyectadas y descripción DB-API
         if cols_part.strip() == "*":
             proj_indices = list(range(len(col_names)))
             self._description = [
@@ -154,14 +205,14 @@ class Cursor:
                     (c["name"], c["type"], None, c["size"], c["size"], 0, True)
                 )
 
-        # Read raw rows
+        # Lectura completa de la tabla en la capa nativa
         raw_rows = _pymdb_core.read_table(self._handle, table_name)
 
-        # Filter WHERE if simple equality
+        # Filtro WHERE de igualdad simple, aplicado en Python
         filtered_rows = []
         for row in raw_rows:
             if where_part:
-                # Simple WHERE parser e.g. RibbonName = 'menu_principal'
+                # Ejemplo: RibbonName = 'menu_principal'
                 w_match = re.match(r"([^\s=]+)\s*=\s*(['\"])(.*?)\2", where_part.strip())
                 if w_match:
                     w_col, _, w_val = w_match.groups()
@@ -171,7 +222,7 @@ class Cursor:
                         if str(row[c_idx]) != w_val:
                             continue
 
-            # Project columns
+            # Proyección de columnas
             proj_row = tuple(row[idx] for idx in proj_indices)
             filtered_rows.append(proj_row)
 
@@ -179,6 +230,7 @@ class Cursor:
         self._rownumber = 0
 
     def fetchone(self):
+        """Devuelve la siguiente fila o ``None`` si no quedan."""
         if self._closed:
             raise OperationalError("Cursor is closed")
         if self._rownumber >= len(self._rows):
@@ -188,6 +240,7 @@ class Cursor:
         return row
 
     def fetchall(self):
+        """Devuelve todas las filas restantes y avanza hasta el final."""
         if self._closed:
             raise OperationalError("Cursor is closed")
         rows = self._rows[self._rownumber :]
@@ -195,10 +248,12 @@ class Cursor:
         return rows
 
     def close(self):
+        """Marca el cursor como cerrado. Es idempotente."""
         self._closed = True
 
     @property
     def description(self):
+        """Secuencia de 7 elementos por columna (DB-API 2.0), o ``None``."""
         return self._description
 
     def __enter__(self):
@@ -208,9 +263,20 @@ class Cursor:
         self.close()
 
 
-# Public API
+# API pública
 def connect(filepath: str, **kwargs) -> Connection:
-    """Open a connection to an Access database (.mdb or .accdb)."""
+    """Abre una base de datos Access (``.mdb`` o ``.accdb``).
+
+    Args:
+        filepath: ruta al archivo de base de datos.
+        **kwargs: reservado; se pasa a ``Connection``.
+
+    Returns:
+        Una conexión lista para crear cursores.
+
+    Raises:
+        DatabaseError: si el archivo no se puede abrir.
+    """
     return Connection(filepath, **kwargs)
 
 

@@ -64,6 +64,7 @@ conn.close()
 |-------|------|
 | Installation | [docs/installation.md](docs/installation.md) |
 | API Reference | [docs/api.md](docs/api.md) |
+| Code documentation (Spanish) | [docs/codigo.md](docs/codigo.md) |
 | Examples | [examples/](examples/) |
 | Changelog | [CHANGELOG.md](CHANGELOG.md) |
 

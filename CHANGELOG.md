@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Documentación del código en español (`docs/codigo.md`) y evidencia del
+  binario publicado obtenida con REA.
+- Docstrings en español en la API Python y en la extensión C.
+
+### Changed
+- Autor del proyecto: Agustín Caldera.
+
 ## [0.1.0] - 2024-12-07
 
 ### Added

@@ -101,15 +101,16 @@ _pymdb_core.close(h)
 
 | Exception | Inherits | When Raised |
 |-----------|----------|-------------|
-| `pymdb_native.Error` | `Exception` | Base class |
-| `pymdb_native.Warning` | `Error` | Non-fatal warnings |
+| `pymdb_native.Warning` | `Exception` | Non-fatal warnings |
+| `pymdb_native.Error` | `Exception` | Base class (native) |
 | `pymdb_native.InterfaceError` | `Error` | Interface misuse |
-| `pymdb_native.DatabaseError` | `Error` | Database-level errors |
+| `pymdb_native.DatabaseError` | `Error` | Database-level errors (native) |
 | `pymdb_native.DataError` | `DatabaseError` | Data processing errors |
-| `pymdb_native.OperationalError` | `DatabaseError` | Connection/operation failures |
+| `pymdb_native.OperationalError` | `DatabaseError` | Connection/operation failures (native) |
 | `pymdb_native.IntegrityError` | `DatabaseError` | Constraint violations |
 | `pymdb_native.InternalError` | `DatabaseError` | Internal database errors |
 | `pymdb_native.ProgrammingError` | `DatabaseError` | SQL syntax, wrong API usage |
 | `pymdb_native.NotSupportedError` | `DatabaseError` | Unsupported feature |
 
-All inherit from `_pymdb_core.Error` (C extension base).
+`Error`, `DatabaseError` and `OperationalError` are the classes created by the
+C extension; the remaining exceptions subclass them following DB-API 2.0.

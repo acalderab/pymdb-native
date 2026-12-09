@@ -25,7 +25,7 @@ classifiers = [
 ]
 keywords = ["access", "mdb", "accdb", "jet", "ace", "database", "mdbtools"]
 authors = [
-    {name = "acalderab", email = "acalderab@users.noreply.github.com"}
+    {name = "Agustín Caldera", email = "acalderab@users.noreply.github.com"}
 ]
 
 [project.urls]

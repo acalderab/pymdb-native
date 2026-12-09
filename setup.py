@@ -15,6 +15,7 @@ IS_MSVC = sys.platform == "win32" and not hasattr(sys, 'gettotalrefcount')
 if IS_MSVC:
     extra_compile_args = [
         "/std:c11",
+        "/utf-8",
         "/D_CRT_SECURE_NO_WARNINGS",
         "/DHAVE_ICONV=0",
         "/O2",

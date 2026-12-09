@@ -3,12 +3,31 @@
 #include <string.h>
 #include "mdbtools.h"
 
-/* Exceptions */
+/*
+ * _pymdb_core.c - Pegamento entre CPython y libmdb (MDB Tools).
+ *
+ * Este es el único archivo de c_src/ que pertenece a pymdb_native; el resto
+ * (catalog.c, data.c, table.c, ...) es código de MDB Tools.
+ *
+ * Responsabilidades:
+ *   - Abrir archivos .mdb/.accdb y leer su catálogo.
+ *   - Enumerar tablas y columnas.
+ *   - Leer filas y convertirlas a tipos Python (str, int, float, None).
+ *
+ * El tipo Handle es opaco para Python: guarda el MdbHandle y la ruta, y libera
+ * ambos al destruirse. Las cadenas se decodifican desde UTF-8 con "replace"
+ * para no fallar ante bytes inválidos. Los buffers de columnas MEMO se
+ * dimensionan a 1 MB.
+ *
+ * Errores expuestos: _pymdb_core.Error, .DatabaseError y .OperationalError.
+ */
+
+/* Excepciones */
 static PyObject *MdbError;
 static PyObject *MdbDatabaseError;
 static PyObject *MdbOperationalError;
 
-/* Handle wrapper structure */
+/* Estructura que envuelve el handle de MDB Tools */
 typedef struct {
     PyObject_HEAD
     MdbHandle *mdb;
@@ -18,7 +37,7 @@ typedef struct {
 static void MdbHandle_dealloc(MdbHandleObject *self);
 static PyObject *MdbHandle_new(PyTypeObject *type, PyObject *args, PyObject *kwds);
 
-/* Forward declare the type */
+/* Declaración anticipada del tipo */
 static PyTypeObject MdbHandleType = {
     PyVarObject_HEAD_INIT(NULL, 0)
     "_pymdb_core.Handle",
@@ -27,7 +46,7 @@ static PyTypeObject MdbHandleType = {
     (destructor)MdbHandle_dealloc,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     Py_TPFLAGS_DEFAULT,
-    "MDB Database Handle",
+    "Handle opaco de base de datos MDB",
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     (newfunc)MdbHandle_new
 };
@@ -223,14 +242,14 @@ pymdb_read_table(PyObject *self, PyObject *args)
         return NULL;
     }
 
-    /* Allocate bind buffers for each column */
+    /* Reserva un buffer por columna */
     for (i = 0; i < table->num_cols; i++) {
         MdbColumn *col = g_ptr_array_index(table->columns, i);
         int buf_size = col->col_size + 1024;
         if (buf_size < 8192) buf_size = 8192;
-        /* For memo fields, allocate much larger buffer since memo data can be very large */
+        /* Los campos MEMO pueden ser muy grandes: 1 MB por columna */
         if (col->col_type == MDB_MEMO) {
-            buf_size = 1048576;  /* 1MB for memo fields */
+            buf_size = 1048576;  /* 1 MB para campos MEMO */
         }
         bind_ptrs[i] = PyMem_Malloc(buf_size);
         memset(bind_ptrs[i], 0, buf_size);
@@ -238,7 +257,7 @@ pymdb_read_table(PyObject *self, PyObject *args)
         mdb_bind_column(table, i + 1, bind_ptrs[i], &lens[i]);
     }
     
-    /* Set mdb bind size to match our largest buffer to prevent snprintf overflow */
+    /* Igualar el tamaño de bind de libmdb al mayor buffer para evitar desbordes */
     mdb_set_bind_size(handle_obj->mdb, 1048576);
 
     rows_list = PyList_New(0);
@@ -275,15 +294,16 @@ pymdb_read_table(PyObject *self, PyObject *args)
                         val = PyUnicode_FromString("");
                     }
                 } else if (col->col_type == MDB_TEXT) {
-                    /* For ACCDB, mdb_fetch_row already converts TEXT columns from UTF-16LE
-                     * to the system encoding (UTF-8) via mdb_unicode2ascii in data.c.
-                     * So bind_ptrs[j] should already contain UTF-8 encoded data.
-                     * Use "replace" to handle any invalid bytes gracefully. */
+                    /* En ACCDB, mdb_fetch_row ya convierte las columnas TEXT de
+                     * UTF-16LE a la codificación del sistema (UTF-8) mediante
+                     * mdb_unicode2ascii en data.c. Por tanto bind_ptrs[j] ya
+                     * contiene UTF-8; usamos "replace" por si hay bytes inválidos. */
                     val = PyUnicode_Decode((char *)bind_ptrs[j], lens[j], "utf-8", "replace");
                     if (!val) { PyErr_Clear(); val = PyUnicode_FromString(""); }
                 } else if (col->col_type == MDB_MEMO) {
-                    /* MEMO data is in overflow pages. Use mdb_col_to_string with the page buffer
-                     * and the column's current value position/length which were set during fetch. */
+                    /* Los MEMO viven en páginas de desbordamiento. Se usa
+                     * mdb_col_to_string con la posición/longitud actuales,
+                     * establecidas durante mdb_fetch_row. */
                     char *str_val = mdb_col_to_string(handle_obj->mdb, handle_obj->mdb->pg_buf,
                                                       col->cur_value_start, col->col_type, col->cur_value_len);
                     if (str_val) {
@@ -349,21 +369,21 @@ MdbHandle_new(PyTypeObject *type, PyObject *args, PyObject *kwds)
     return (PyObject *)self;
 }
 
-/* Method table */
+/* Tabla de métodos */
 static PyMethodDef MdbMethods[] = {
-    {"open", pymdb_open, METH_VARARGS, "Open an MDB/ACCDB database file."},
-    {"close", pymdb_close, METH_VARARGS, "Close database handle."},
-    {"list_tables", pymdb_list_tables, METH_VARARGS, "List tables in database."},
-    {"get_columns", pymdb_get_columns, METH_VARARGS, "Get columns of a table."},
-    {"read_table", pymdb_read_table, METH_VARARGS, "Read all rows from a table."},
+    {"open", pymdb_open, METH_VARARGS, "Abre un archivo de base de datos MDB/ACCDB."},
+    {"close", pymdb_close, METH_VARARGS, "Cierra el handle de base de datos."},
+    {"list_tables", pymdb_list_tables, METH_VARARGS, "Lista las tablas de la base de datos."},
+    {"get_columns", pymdb_get_columns, METH_VARARGS, "Obtiene las columnas de una tabla."},
+    {"read_table", pymdb_read_table, METH_VARARGS, "Lee todas las filas de una tabla."},
     {NULL, NULL, 0, NULL}
 };
 
-/* Module definition */
+/* Definición del módulo */
 static struct PyModuleDef pymdb_core_module = {
     PyModuleDef_HEAD_INIT,
     "_pymdb_core",
-    "Native MDB Tools extension for CPython",
+    "Extensión nativa de MDB Tools para CPython",
     -1,
     MdbMethods
 };
