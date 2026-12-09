@@ -12,9 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   binario publicado obtenida con REA.
 - Docstrings en español en la API Python y en la extensión C.
 
-### Changed
-- Autor del proyecto: Agustín Caldera.
-
 ## [0.1.0] - 2024-12-07
 
 ### Added
